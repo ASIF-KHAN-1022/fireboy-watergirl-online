@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Fireboy & Watergirl Online</title>
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Nunito:wght@400;700;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --fire: #ff4500;
+      --fire-glow: #ff7043;
+      --water: #00aaff;
+      --water-glow: #40c4ff;
+      --dark: #0a0a0f;
+      --panel: #12121a;
+      --border: #2a2a3a;
+      --text: #e0e0ff;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      background: var(--dark);
+      color: var(--text);
+      font-family: 'Nunito', sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      overflow: hidden;
+    }
+
+    /* Animated background */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background:
+        radial-gradient(ellipse at 20% 50%, rgba(255,69,0,0.08) 0%, transparent 60%),
+        radial-gradient(ellipse at 80% 50%, rgba(0,170,255,0.08) 0%, transparent 60%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    #lobby, #game-wrapper {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    /* LOBBY */
+    #lobby {
+      justify-content: center;
+      min-height: 100vh;
+      gap: 0;
+      padding: 20px;
+    }
+
+    .title {
+      font-family: 'Press Start 2P', monospace;
+      font-size: clamp(14px, 3vw, 26px);
+      text-align: center;
+      margin-bottom: 8px;
+      line-height: 1.6;
+    }
+    .title .fire-text { color: var(--fire); text-shadow: 0 0 20px var(--fire); }
+    .title .amp { color: #888; }
+    .title .water-text { color: var(--water); text-shadow: 0 0 20px var(--water); }
+    .subtitle {
+      font-size: 13px;
+      color: #666;
+      margin-bottom: 40px;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+    }
+
+    .lobby-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 36px 40px;
+      width: 100%;
+      max-width: 420px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .card-title {
+      font-family: 'Press Start 2P', monospace;
+      font-size: 10px;
+      color: #555;
+      letter-spacing: 2px;
+      margin-bottom: 4px;
+    }
+
+    .role-select {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .role-btn {
+      padding: 14px 10px;
+      border-radius: 10px;
+      border: 2px solid var(--border);
+      background: #1a1a25;
+      color: var(--text);
+      font-family: 'Press Start 2P', monospace;
+      font-size: 8px;
+      cursor: pointer;
+      transition: all 0.2s;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+    .role-btn .emoji { font-size: 28px; }
+    .role-btn:hover { transform: translateY(-2px); }
+    .role-btn.fire-btn:hover, .role-btn.fire-btn.active {
+      border-color: var(--fire);
+      background: rgba(255,69,0,0.15);
+      color: var(--fire-glow);
+      box-shadow: 0 0 20px rgba(255,69,0,0.3);
+    }
+    .role-btn.water-btn:hover, .role-btn.water-btn.active {
+      border-color: var(--water);
+      background: rgba(0,170,255,0.15);
+      color: var(--water-glow);
+      box-shadow: 0 0 20px rgba(0,170,255,0.3);
+    }
+
+    .input-group { display: flex; flex-direction: column; gap: 8px; }
+    .input-label { font-size: 11px; color: #666; letter-spacing: 1px; }
+    .room-input {
+      background: #1a1a25;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px 14px;
+      color: var(--text);
+      font-family: 'Nunito', sans-serif;
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    .room-input:focus { border-color: #444; }
+    .room-input::placeholder { color: #333; letter-spacing: 1px; text-transform: none; }
+
+    .divider { display: flex; align-items: center; gap: 12px; color: #333; font-size: 12px; }
+    .divider::before, .divider::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+    .btn {
+      padding: 14px;
+      border-radius: 10px;
+      border: none;
+      font-family: 'Press Start 2P', monospace;
+      font-size: 9px;
+      cursor: pointer;
+      transition: all 0.2s;
+      letter-spacing: 1px;
+    }
+    .btn:hover { transform: translateY(-2px); }
+    .btn:active { transform: translateY(0); }
+    .btn-fire {
+      background: linear-gradient(135deg, #ff4500, #ff7043);
+      color: white;
+      box-shadow: 0 4px 20px rgba(255,69,0,0.4);
+    }
+    .btn-water {
+      background: linear-gradient(135deg, #0077cc, #00aaff);
+      color: white;
+      box-shadow: 0 4px 20px rgba(0,170,255,0.4);
+    }
+    .btn-neutral {
+      background: #1e1e2e;
+      color: #666;
+      border: 1px solid var(--border);
+    }
+    .btn-neutral:hover { color: var(--text); border-color: #444; }
+
+    #status-msg {
+      font-size: 12px;
+      text-align: center;
+      min-height: 18px;
+      color: #666;
+    }
+    #status-msg.error { color: #ff4444; }
+    #status-msg.success { color: #44ff88; }
+    #status-msg.info { color: var(--water); }
+
+    /* CONTROLS HINT */
+    .controls-hint {
+      margin-top: 24px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      width: 100%;
+      max-width: 420px;
+    }
+    .control-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      font-size: 11px;
+      color: #555;
+    }
+    .control-card strong { display: block; margin-bottom: 6px; font-size: 10px; letter-spacing: 1px; }
+    .control-card.fire strong { color: var(--fire); }
+    .control-card.water strong { color: var(--water); }
+    .key {
+      display: inline-block;
+      background: #1e1e2e;
+      border: 1px solid #333;
+      border-radius: 4px;
+      padding: 1px 6px;
+      font-family: monospace;
+      font-size: 11px;
+      color: #aaa;
+    }
+
+    /* GAME WRAPPER */
+    #game-wrapper {
+      display: none;
+      padding: 10px;
+      gap: 10px;
+      min-height: 100vh;
+      justify-content: flex-start;
+      padding-top: 10px;
+    }
+
+    .game-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      max-width: 900px;
+      padding: 0 4px;
+    }
+    .room-badge {
+      font-family: 'Press Start 2P', monospace;
+      font-size: 8px;
+      color: #444;
+      letter-spacing: 2px;
+    }
+    .room-badge span { color: #888; }
+
+    .player-indicators {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+    }
+    .player-dot {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+    }
+    .dot.fire { background: var(--fire); box-shadow: 0 0 6px var(--fire); }
+    .dot.water { background: var(--water); box-shadow: 0 0 6px var(--water); }
+    .dot.offline { background: #333; }
+
+    #canvas-container {
+      position: relative;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 2px solid var(--border);
+      box-shadow: 0 0 60px rgba(0,0,0,0.5);
+    }
+
+    #gameCanvas {
+      display: block;
+      image-rendering: pixelated;
+    }
+
+    /* Overlay messages */
+    #game-overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: rgba(10,10,15,0.85);
+      backdrop-filter: blur(4px);
+      gap: 16px;
+      z-index: 10;
+    }
+    #game-overlay.hidden { display: none; }
+    #overlay-title {
+      font-family: 'Press Start 2P', monospace;
+      font-size: clamp(14px, 3vw, 22px);
+      text-align: center;
+      line-height: 1.8;
+    }
+    #overlay-sub {
+      font-size: 13px;
+      color: #666;
+      text-align: center;
+    }
+    #overlay-btn {
+      display: none;
+      padding: 12px 24px;
+      background: linear-gradient(135deg, #ff4500, #0077cc);
+      border: none;
+      border-radius: 8px;
+      color: white;
+      font-family: 'Press Start 2P', monospace;
+      font-size: 8px;
+      cursor: pointer;
+      letter-spacing: 1px;
+    }
+
+    .game-footer {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+    .btn-sm {
+      padding: 8px 16px;
+      font-size: 8px;
+    }
+
+    /* Level info */
+    .level-badge {
+      font-family: 'Press Start 2P', monospace;
+      font-size: 8px;
+      color: #444;
+    }
+    .level-badge span { color: #888; }
+  </style>
+</head>
+<body>
+
+<!-- LOBBY -->
+<div id="lobby">
+  <div class="title">
+    <span class="fire-text">FIREBOY</span>
+    <span class="amp"> & </span>
+    <span class="water-text">WATERGIRL</span>
+  </div>
+  <div class="subtitle">Online Multiplayer</div>
+
+  <div class="lobby-card">
+    <div class="card-title">Choose Your Character</div>
+    <div class="role-select">
+      <button class="role-btn fire-btn active" id="btn-fire" onclick="selectRole('fire')">
+        <span class="emoji">🔥</span>FIREBOY
+      </button>
+      <button class="role-btn water-btn" id="btn-water" onclick="selectRole('water')">
+        <span class="emoji">💧</span>WATERGIRL
+      </button>
+    </div>
+
+    <div class="divider">room code</div>
+
+    <div class="input-group">
+      <div class="input-label">Enter a room code to join, or create one</div>
+      <input class="room-input" id="room-input" placeholder="e.g. LAVA42" maxlength="8" />
+    </div>
+
+    <button class="btn btn-fire" onclick="joinRoom()">▶ JOIN / CREATE ROOM</button>
+    <button class="btn btn-neutral" onclick="randomRoom()">🎲 Random Room Code</button>
+
+    <div id="status-msg"></div>
+  </div>
+
+  <div class="controls-hint">
+    <div class="control-card fire">
+      <strong>🔥 FIREBOY</strong>
+      <span class="key">←</span> <span class="key">→</span> Move &nbsp;
+      <span class="key">↑</span> Jump
+    </div>
+    <div class="control-card water">
+      <strong>💧 WATERGIRL</strong>
+      <span class="key">A</span> <span class="key">D</span> Move &nbsp;
+      <span class="key">W</span> Jump
+    </div>
+  </div>
+</div>
+
+<!-- GAME -->
+<div id="game-wrapper">
+  <div class="game-header">
+    <div class="room-badge">ROOM: <span id="room-display">----</span></div>
+    <div class="player-indicators">
+      <div class="player-dot">
+        <div class="dot fire" id="dot-fire"></div>
+        <span style="color:var(--fire)">FIREBOY</span>
+      </div>
+      <div class="player-dot">
+        <div class="dot water" id="dot-water"></div>
+        <span style="color:var(--water)">WATERGIRL</span>
+      </div>
+    </div>
+    <div class="level-badge">LEVEL <span id="level-display">1</span></div>
+  </div>
+
+  <div id="canvas-container">
+    <canvas id="gameCanvas" width="900" height="500"></canvas>
+    <div id="game-overlay">
+      <div id="overlay-title">⏳ WAITING FOR<br>SECOND PLAYER...</div>
+      <div id="overlay-sub">Share your room code with a friend</div>
+      <button id="overlay-btn" onclick="nextLevel()">▶ NEXT LEVEL</button>
+    </div>
+  </div>
+
+  <div class="game-footer">
+    <button class="btn btn-neutral btn-sm" onclick="leaveRoom()">← LEAVE</button>
+    <button class="btn btn-neutral btn-sm" onclick="copyRoomCode()">📋 COPY ROOM CODE</button>
+  </div>
+</div>
+
+<script src="/socket.io/socket.io.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
